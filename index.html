@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>مأكولات الشرفاء | Echarfaa Food - القائمة الكاملة</title>
+    
+    <!-- Fonts & Styles -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #0a0a0a;
+            color: white;
+            overflow-x: hidden;
+        }
+        
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #ffd700;
+            border-radius: 4px;
+        }
+        
+        .card-3d {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card-3d:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+        }
+        
+        .price-tag {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: black;
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        
+        .section-title {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 2rem;
+        }
+        
+        .section-title:after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            right: 0;
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            border-radius: 3px;
+        }
+        
+        .special-badge {
+            background: #ffd700;
+            color: black;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-right: 8px;
+        }
+        
+        .menu-card {
+            background: rgba(17, 17, 17, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        
+        .menu-card:hover {
+            border-color: rgba(255, 215, 0, 0.5);
+        }
+        
+        .food-img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        
+        .menu-card:hover .food-img {
+            transform: scale(1.05);
+        }
+        
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+        
+        .loader.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #333;
+            border-top-color: #ffd700;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            cursor: pointer;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- شاشة تحميل -->
+    <div class="loader" id="loader">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- مودال عرض الصور -->
+    <div id="imageModal" class="modal" onclick="closeModal()">
+        <img id="modalImage" src="" alt="صورة مكبرة">
+    </div>
+
+    <!-- Navbar -->
+    <nav class="fixed w-full z-50 transition-all duration-500 bg-gradient-to-b from-black/80 to-transparent" id="navbar">
+        <div class="container mx-auto px-4 md:px-6 py-4">
+            <div class="flex justify-between items-center">
+                <div>
+                    <a href="#" class="text-xl md:text-2xl font-bold cursor-pointer">
+                        <span class="text-yellow-500">مأكولات</span>
+                        <span class="text-white"> الشرفاء</span>
+                        <span class="text-xs text-gray-400 block">Echarfaa Food</span>
+                    </a>
+                </div>
+
+                <div class="hidden md:flex space-x-6 space-x-reverse">
+                    <a href="#home" class="nav-link text-white hover:text-yellow-500 transition">الرئيسية</a>
+                    <a href="#lunch" class="nav-link text-white hover:text-yellow-500 transition">الغداء</a>
+                    <a href="#special" class="nav-link text-white hover:text-yellow-500 transition">أيام خاصة</a>
+                    <a href="#dinner" class="nav-link text-white hover:text-yellow-500 transition">العشاء</a>
+                    <a href="#drinks" class="nav-link text-white hover:text-yellow-500 transition">مشروبات</a>
+                    <a href="#desserts" class="nav-link text-white hover:text-yellow-500 transition">حلويات</a>
+                    <a href="#contact" class="nav-link text-white hover:text-yellow-500 transition">اتصل بنا</a>
+                </div>
+
+                <button id="mobileMenuBtn" class="md:hidden text-white text-2xl">☰</button>
+            </div>
+
+            <div id="mobileMenu" class="hidden md:hidden mt-4 space-y-3">
+                <a href="#home" class="mobile-nav-link block py-2 text-white hover:text-yellow-500 transition">الرئيسية</a>
+                <a href="#lunch" class="mobile-nav-link block py-2 text-white hover:text-yellow-500 transition">الغداء</a>
+                <a href="#special" class="mobile-nav-link block py-2 text-white hover:text-yellow-500 transition">أيام خاصة</a>
+                <a href="#dinner" class="mobile-nav-link block py-2 text-white hover:text-yellow-500 transition">العشاء</a>
+                <a href="#drinks" class="mobile-nav-link block py-2 text-white hover:text-yellow-500 transition">مشروبات</a>
+                <a href="#desserts" class="mobile-nav-link block py-2 text-white hover:text-yellow-500 transition">حلويات</a>
+                <a href="#contact" class="mobile-nav-link block py-2 text-white hover:text-yellow-500 transition">اتصل بنا</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="relative h-screen overflow-hidden">
+        <video autoplay loop muted playsinline class="absolute w-full h-full object-cover">
+            <source src="https://cdn.pixabay.com/video/2019/05/23/24086-338765484_large.mp4" type="video/mp4">
+        </video>
+        
+        <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/80"></div>
+        
+        <div class="relative h-full flex items-center justify-center text-center px-4">
+            <div class="hero-content">
+                <h1 class="text-4xl md:text-6xl font-bold mb-4">
+                    <span class="text-yellow-500">مأكولات الشرفاء</span>
+                    <br />
+                    <span class="text-white text-2xl md:text-3xl">Echarfaa Food</span>
+                </h1>
+                <p class="text-lg text-gray-300 mb-6 max-w-2xl mx-auto">
+                    أهلاً بك في مطعمنا - نقدم أشهى المأكولات المغربية والعالمية
+                </p>
+                <a href="#lunch">
+                    <button class="px-6 py-3 bg-yellow-500 text-black font-bold rounded-full hover:bg-yellow-400 transition-all shadow-lg transform hover:scale-105">
+                        استعرض القائمة
+                    </button>
+                </a>
+            </div>
+        </div>
+        
+        <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <div class="w-6 h-10 border-2 border-white rounded-full flex justify-center">
+                <div class="w-1 h-3 bg-white rounded-full mt-2"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- وقت الغداء -->
+    <section id="lunch" class="py-16 px-4 bg-gradient-to-b from-black to-gray-900">
+        <div class="container mx-auto">
+            <div class="reveal text-center">
+                <h2 class="section-title text-3xl md:text-4xl font-bold">🍽️ وقت <span class="text-yellow-500">الغداء</span></h2>
+                <p class="text-gray-400 mb-10">Lunch Time</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Chicken Rice -->
+                <div class="reveal menu-card">
+                    <img src="https://images.unsplash.com/photo-1512058564366-18510be2db19?w=500" alt="Chicken Rice" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🍗 Chicken Rice</h3>
+                            <span class="price-tag">25 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">دجاج مع الأرز</p>
+                    </div>
+                </div>
+                <!-- Chicken Fried Potatoes -->
+                <div class="reveal menu-card" data-delay="0.1">
+                    <img src="https://images.unsplash.com/photo-1630384060421-cf20c0a0bf1a?w=500" alt="Chicken Fried Potatoes" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🍟 Chicken Fried Potatoes</h3>
+                            <span class="price-tag">25 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">دجاج مع البطاطس المقلية</p>
+                    </div>
+                </div>
+                <!-- Chicken Vegetables -->
+                <div class="reveal menu-card" data-delay="0.2">
+                    <img src="https://images.unsplash.com/photo-1604909052743-94e7cc5668c8?w=500" alt="Chicken Vegetables" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🥕 Chicken Vegetables</h3>
+                            <span class="price-tag">25 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">دجاج مع الخضار</p>
+                    </div>
+                </div>
+                <!-- Camel Legs -->
+                <div class="reveal menu-card" data-delay="0.3">
+                    <img src="https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?w=500" alt="Camel Legs" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🐪 Camel Legs</h3>
+                            <span class="price-tag">40 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">أرجل الجمل</p>
+                    </div>
+                </div>
+                <!-- Lentils -->
+                <div class="reveal menu-card" data-delay="0.4">
+                    <img src="https://images.unsplash.com/photo-1590779033100-9f60a05a013d?w=500" alt="Lentils" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🫘 Lentils</h3>
+                            <span class="price-tag">15 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">عدس</p>
+                    </div>
+                </div>
+                <!-- Beans -->
+                <div class="reveal menu-card" data-delay="0.5">
+                    <img src="https://images.unsplash.com/photo-1570383395080-6e5e5f5d3c6b?w=500" alt="Beans" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🫘 Beans</h3>
+                            <span class="price-tag">15 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">فول</p>
+                    </div>
+                </div>
+                <!-- Tajine Dry Grapes -->
+                <div class="reveal menu-card" data-delay="0.6">
+                    <img src="https://images.unsplash.com/photo-1533727937480-da95a0f4b3b4?w=500" alt="Tajine Dry Grapes" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🍇 Tajine Dry Grapes</h3>
+                            <span class="price-tag">45 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">طاجين بالعنب المجفف</p>
+                    </div>
+                </div>
+                <!-- Moroccan Tajine -->
+                <div class="reveal menu-card" data-delay="0.7">
+                    <img src="https://images.unsplash.com/photo-1515443961218-a51367888e4b?w=500" alt="Moroccan Tajine" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🍲 Moroccan Tajine</h3>
+                            <span class="price-tag">35 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">طاجين مغربي</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- أيام خاصة -->
+    <section id="special" class="py-16 px-4 bg-black">
+        <div class="container mx-auto">
+            <div class="reveal text-center">
+                <h2 class="section-title text-3xl md:text-4xl font-bold">⭐ أيام <span class="text-yellow-500">خاصة</span></h2>
+                <p class="text-gray-400 mb-10">Special Days</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="reveal menu-card border-yellow-500/30">
+                    <img src="https://images.unsplash.com/photo-1606644405331-39f0d77173b0?w=500" alt="Chicken Couscous" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🍗 Chicken Couscous <span class="special-badge">الجمعة</span></h3>
+                            <span class="price-tag">30 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">كسكس بالدجاج - الجمعة فقط</p>
+                    </div>
+                </div>
+                <div class="reveal menu-card border-yellow-500/30" data-delay="0.1">
+                    <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500" alt="Vegan Couscous" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🥬 Vegan Couscous <span class="special-badge">الجمعة</span></h3>
+                            <span class="price-tag">30 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">كسكس نباتي - الجمعة فقط</p>
+                    </div>
+                </div>
+                <div class="reveal menu-card border-yellow-500/30" data-delay="0.2">
+                    <img src="https://images.unsplash.com/photo-1545247181-516773cae754?w=500" alt="Meat Couscous" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🥩 Meat Couscous <span class="special-badge">الجمعة</span></h3>
+                            <span class="price-tag">45 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">كسكس باللحم - الجمعة فقط</p>
+                    </div>
+                </div>
+                <div class="reveal menu-card border-yellow-500/30" data-delay="0.3">
+                    <img src="https://images.unsplash.com/photo-1590566379855-c592f5f4f50b?w=500" alt="Erfissa Normal" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🍲 Erfissa Normal <span class="special-badge">الأحد</span></h3>
+                            <span class="price-tag">25 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">الرفيسة عادية - الأحد فقط</p>
+                    </div>
+                </div>
+                <div class="reveal menu-card border-yellow-500/30" data-delay="0.4">
+                    <img src="https://images.unsplash.com/photo-1590566379855-c592f5f4f50b?w=500" alt="Erfissa Royal" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">👑 Erfissa Royal <span class="special-badge">الأحد</span></h3>
+                            <span class="price-tag">40 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">الرفيسة الملكية - الأحد فقط</p>
+                    </div>
+                </div>
+                <div class="reveal menu-card border-yellow-500/30" data-delay="0.5">
+                    <img src="https://images.unsplash.com/photo-1548943487-a2e4e43b4853?w=500" alt="Plate Meat with Plum" class="food-img" onclick="openImage(this.src)">
+                    <div class="p-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">🍑 Plate Meat with Plum</h3>
+                            <span class="price-tag">45 DH</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-1">صحن لحم بالبرقوق</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- وقت العشاء -->
+    <section id="dinner" class="py-16 px-4 bg-gradient-to-b from-gray-900 to-black">
+        <div class="container mx-auto">
+            <div class="reveal text-center">
+                <h2 class="section-title text-3xl md:text-4xl font-bold">🌙 وقت <span class="text-yellow-500">العشاء</span></h2>
+                <p class="text-gray-400 mb-10">Dinner Time</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="reveal menu-card"><img src="https://images.unsplash.com/photo-1547592166-23ac45744acd?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🥣 Moroccan Soup</h3><span class="price-tag">15 DH</span></div><p class="text-gray-400 text-sm">الحريرة المغربية</p></div></div>
+                <div class="reveal menu-card" data-delay="0.1"><img src="https://images.unsplash.com/photo-1559847844-5315695dadae?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🦐 Mixed Seafood Pans</h3><span class="price-tag">70 DH</span></div><p class="text-gray-400 text-sm">مقلاة مأكولات بحرية</p></div></div>
+                <div class="reveal menu-card" data-delay="0.2"><img src="https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🦃 Turkey Pans</h3><span class="price-tag">60 DH</span></div><p class="text-gray-400 text-sm">مقلاة ديك رومي</p></div></div>
+                <div class="reveal menu-card" data-delay="0.3"><img src="https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🍳 Chakchouka</h3><span class="price-tag">15 DH</span></div><p class="text-gray-400 text-sm">شكشوكة</p></div></div>
+                <div class="reveal menu-card" data-delay="0.4"><img src="https://images.unsplash.com/photo-1515443961218-a51367888e4b?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🍖 Tagine Chopped Meat</h3><span class="price-tag">45 DH</span></div><p class="text-gray-400 text-sm">طاجين اللحم المفروم</p></div></div>
+                <div class="reveal menu-card" data-delay="0.5"><img src="https://images.unsplash.com/photo-1588872657578-7efd1f4c60e5?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🦪 Tagine Blue Mussel</h3><span class="price-tag">40 DH</span></div><p class="text-gray-400 text-sm">طاجين بلح البحر</p></div></div>
+                <div class="reveal menu-card" data-delay="0.6"><img src="https://images.unsplash.com/photo-1588872657578-7efd1f4c60e5?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🦐 Tagine Crevet</h3><span class="price-tag">45 DH</span></div><p class="text-gray-400 text-sm">طاجين الروبيان</p></div></div>
+                <div class="reveal menu-card" data-delay="0.7"><img src="https://images.unsplash.com/photo-1559847844-5315695dadae?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🐟 Tagine Fish</h3><span class="price-tag">80 DH</span></div><p class="text-gray-400 text-sm">طاجين السمك (كوربين)</p></div></div>
+                <div class="reveal menu-card" data-delay="0.8"><img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🥗 Moroccan Salad</h3><span class="price-tag">40 DH</span></div><p class="text-gray-400 text-sm">سلطة مغربية</p></div></div>
+                <div class="reveal menu-card" data-delay="0.9"><img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🥗 Echarfaa Salad</h3><span class="price-tag">40 DH</span></div><p class="text-gray-400 text-sm">سلطة الشرفاء</p></div></div>
+                <div class="reveal menu-card" data-delay="1.0"><img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500" class="food-img" onclick="openImage(this.src)"><div class="p-4"><div class="flex justify-between"><h3 class="text-lg font-semibold">🥬 Plat Vegetarian</h3><span class="price-tag">70 DH</span></div><p class="text-gray-400 text-sm">طبق نباتي</p></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- مشروبات -->
+    <section id="drinks" class="py-16 px-4 bg-black">
+        <div class="container mx-auto">
+            <div class="reveal text-center">
+                <h2 class="section-title text-3xl md:text-4xl font-bold">🥤 مشروبات <span class="text-yellow-500">باردة</span></h2>
+                <p class="text-gray-400 mb-10">Cold Drinks</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="reveal menu-card"><img src="https://images.unsplash.com/photo-1525385133512-2f3bdd039054?w=500" class="food-img h-32" onclick="openImage(this.src)"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🥑 Avocado Juice</h3><span class="price-tag">20 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.1"><img src="https://images.unsplash.com/photo-1546173159-3154f4a1a4c4?w=500" class="food-img h-32" onclick="openImage(this.src)"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🍌 Banana Juice</h3><span class="price-tag">17 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.2"><img src="https://images.unsplash.com/photo-1546173159-3154f4a1a4c4?w=500" class="food-img h-32" onclick="openImage(this.src)"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🍊 Orange Juice</h3><span class="price-tag">17 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.3"><img src="https://images.unsplash.com/photo-1546173159-3154f4a1a4c4?w=500" class="food-img h-32" onclick="openImage(this.src)"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🍎 Apple Juice</h3><span class="price-tag">17 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.4"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">💧 Water 1.5L</h3><span class="price-tag">10 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.5"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">💧 Mini Water</h3><span class="price-tag">5 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.6"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🥤 Coca-Cola</h3><span class="price-tag">10 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.7"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🥤 Coca Zero</h3><span class="price-tag">10 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.8"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🍍 Hawaii</h3><span class="price-tag">10 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.9"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🍎 Pommes Cola</h3><span class="price-tag">10 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="1.0"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">💧 Oulmes</h3><span class="price-tag">10 DH</span></div></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- حلويات -->
+    <section id="desserts" class="py-16 px-4 bg-gradient-to-b from-gray-900 to-black">
+        <div class="container mx-auto">
+            <div class="reveal text-center">
+                <h2 class="section-title text-3xl md:text-4xl font-bold">🍰 حلويات <span class="text-yellow-500">ومشروبات ساخنة</span></h2>
+                <p class="text-gray-400 mb-10">Desserts & Hot Drinks</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="reveal menu-card"><img src="https://images.unsplash.com/photo-1579954115545-a95591f28bfc?w=500" class="food-img h-32" onclick="openImage(this.src)"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🍦 Ice Cream Vanilla</h3><span class="price-tag">35 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.1"><img src="https://images.unsplash.com/photo-1601050690597-df0568f70950?w=500" class="food-img h-32" onclick="openImage(this.src)"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🍪 Marocaine Sweet's</h3><span class="price-tag">30 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.2"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🥛 Hot Milk</h3><span class="price-tag">10 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.3"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">🍵 Cup of Mint Tea</h3><span class="price-tag">5 DH</span></div></div></div>
+                <div class="reveal menu-card" data-delay="0.4"><div class="p-3"><div class="flex justify-between"><h3 class="font-semibold">☕ Coffee With Herbs</h3><span class="price-tag">15 DH</span></div></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- معلومات الاتصال -->
+    <section id="contact" class="py-16 px-4 bg-black">
+        <div class="container mx-auto">
+            <div class="reveal text-center">
+                <h2 class="section-title text-3xl md:text-4xl font-bold">📞 تواصل <span class="text-yellow-500">معنا</span></h2>
+                <p class="text-gray-400 mb-10">للحجوزات والاستفسارات</p>
+            </div>
+
+            <div class="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 rounded-2xl p-8 border border-yellow-500/30">
+                <div class="grid md:grid-cols-2 gap-8 text-center">
+                    <div>
+                        <h3 class="text-xl font-bold mb-4">📞 الهاتف</h3>
+                        <p class="text-lg text-yellow-500">+212 608 779 783</p>
+                        <p class="text-lg text-yellow-500 mt-2">+212 672 898 753</p>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold mb-4">🌐 وسائل التواصل</h3>
+                        <p class="text-lg">@echarfaafood</p>
+                        <p class="text-lg">@echarfaafood.dak</p>
+                    </div>
+                </div>
+                
+                <div class="flex justify-center gap-6 mt-8">
+                    <a href="tel:+212608779783" class="px-6 py-3 bg-green-600 text-white rounded-full hover:bg-green-500 transition">📞 اتصل بنا</a>
+                    <a href="https://wa.me/212608779783" class="px-6 py-3 bg-green-500 text-white rounded-full hover:bg-green-400 transition">💬 واتساب</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- خريطة -->
+    <section class="py-12 px-4 bg-gradient-to-b from-gray-900 to-black">
+        <div class="container mx-auto">
+            <div class="reveal">
+                <h2 class="text-2xl md:text-3xl font-bold text-center mb-6">📍 موقعنا</h2>
+                <div class="rounded-2xl overflow-hidden shadow-2xl">
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d14128.738779299238!2d-15.9504777!3d23.6919495!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xc22499395dcceed%3A0xba296f815e01c8d7!2z2YXYs9mF2YjYp9mE2Kkg2KfZhNmK2KfZhNmI2Kk!5e1!3m2!1sar!2s!4v1700000000000!5m2!1sar!2s" width="100%" height="350" style="border:0;" allowfullscreen loading="lazy"></iframe>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-black/95 border-t border-yellow-500/20 py-8">
+        <div class="container mx-auto px-4 text-center">
+            <h3 class="text-xl font-bold mb-2"><span class="text-yellow-500">مأكولات</span> الشرفاء</h3>
+            <p class="text-gray-500 text-sm">Echarfaa Food - نقدم أشهى المأكولات المغربية</p>
+            <p class="text-gray-600 text-xs mt-4">© 2024 جميع الحقوق محفوظة</p>
+        </div>
+    </footer>
+
+    <script>
+        function initReveal() {
+            const reveals = document.querySelectorAll('.reveal');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const delay = entry.target.getAttribute('data-delay') || 0;
+                        setTimeout(() => entry.target.classList.add('active'), parseFloat(delay) * 1000);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+            reveals.forEach(reveal => observer.observe(reveal));
+        }
+
+        function openImage(src) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            modal.classList.add('active');
+            modalImg.src = src;
+        }
+
+        function closeModal() {
+            document.getElementById('imageModal').classList.remove('active');
+        }
+
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                navbar.classList.add('bg-black/95', 'backdrop-blur-md', 'shadow-2xl');
+                navbar.classList.remove('bg-gradient-to-b', 'from-black/80', 'to-transparent');
+            } else {
+                navbar.classList.remove('bg-black/95', 'backdrop-blur-md', 'shadow-2xl');
+                navbar.classList.add('bg-gradient-to-b', 'from-black/80', 'to-transparent');
+            }
+        });
+
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+            mobileMenuBtn.textContent = mobileMenu.classList.contains('hidden') ? '☰' : '✕';
+        });
+
+        document.querySelectorAll('.nav-link, .mobile-nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = link.getAttribute('href').substring(1);
+                const targetElement = document.getElementById(targetId);
+                if (targetElement) {
+                    targetElement.scrollIntoView({ behavior: 'smooth' });
+                    mobileMenu.classList.add('hidden');
+                    mobileMenuBtn.textContent = '☰';
+                }
+            });
+        });
+
+        initReveal();
+        setTimeout(() => document.getElementById('loader').classList.add('hide'), 800);
+        
+        const heroContent = document.querySelector('.hero-content');
+        if (heroContent) {
+            heroContent.style.opacity = '0';
+            heroContent.style.transform = 'translateY(50px)';
+            setTimeout(() => {
+                heroContent.style.transition = 'all 1s ease';
+                heroContent.style.opacity = '1';
+                heroContent.style.transform = 'translateY(0)';
+            }, 100);
+        }
+    </script>
+</body>
+</html>
